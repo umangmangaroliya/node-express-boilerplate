@@ -1,0 +1,57 @@
+{
+  "name": "node-express-boilerplate",
+  "version": "1.0.0",
+  "description": "Production-ready Node.js, Express, and TypeScript boilerplate",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "build": "tsc",
+    "start": "node --env-file-if-exists=.env dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/**/*.test.ts",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,js,json}": ["biome check --write"]
+  },
+  "keywords": [
+    "nodejs",
+    "express",
+    "typescript",
+    "boilerplate",
+    "zod",
+    "pino",
+    "helmet",
+    "arcjet",
+    "docker"
+  ],
+  "author": "MANGAROLIYA UMANG",
+  "license": "MIT",
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@types/compression": "^1.8.1",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.10.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
+    "pino-pretty": "^13.2.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "@arcjet/inspect": "^1.17.0",
+    "@arcjet/node": "^1.17.0",
+    "compression": "^1.8.2",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "zod": "^4.6.7"
+  }
+}
