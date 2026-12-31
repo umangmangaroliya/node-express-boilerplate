@@ -2,19 +2,41 @@ import { createApp } from "./app.js";
 import { loadEnv } from "./config/env.js";
 import { logger } from "./utils/logger.js";
 
+const SHUTDOWN_TIMEOUT_MS = 10_000;
+
 const env = loadEnv();
 const app = createApp();
 
-const server = app.listen(env.port, () => {
+const server = app.listen(env.port, (err) => {
+  if (err) {
+    logger.fatal({ err, port: env.port }, "Failed to start server");
+    process.exit(1);
+  }
+
   logger.info(
     { port: env.port, env: env.nodeEnv, app: env.appName },
     "Server listening",
   );
 });
 
+let isShuttingDown = false;
+
 function shutdown(signal: string): void {
+  if (isShuttingDown) {
+    return;
+  }
+  isShuttingDown = true;
+
   logger.info({ signal }, "Shutting down server");
+
+  const forceExitTimer = setTimeout(() => {
+    logger.error("Graceful shutdown timed out; forcing exit");
+    process.exit(1);
+  }, SHUTDOWN_TIMEOUT_MS);
+  forceExitTimer.unref();
+
   server.close((err) => {
+    clearTimeout(forceExitTimer);
     if (err) {
       logger.error({ err }, "Error while closing server");
       process.exit(1);

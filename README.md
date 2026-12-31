@@ -19,8 +19,10 @@ A production-ready Node.js and Express boilerplate built with TypeScript (ESM), 
 ## Project Structure
 
 ```text
-├── .github/workflows/
-│   └── ci.yml                  # CI pipeline (typecheck, lint, build, test)
+├── .github/
+│   ├── dependabot.yml          # Automated weekly dependency updates
+│   └── workflows/
+│       └── ci.yml              # CI pipeline (audit, typecheck, lint, build, test)
 ├── .husky/
 │   └── pre-commit              # Runs lint-staged, typecheck, and tests
 ├── src/
@@ -31,6 +33,7 @@ A production-ready Node.js and Express boilerplate built with TypeScript (ESM), 
 │   │   ├── errorHandler.ts     # Centralized JSON error handler
 │   │   ├── notFound.ts         # 404 route handler
 │   │   ├── rateLimiter.ts      # express-rate-limit middleware
+│   │   ├── requestId.ts        # X-Request-Id correlation middleware
 │   │   └── validate.ts         # Zod request body/query/params validator
 │   ├── routes/
 │   │   └── index.ts            # Modular API router (/api/v1)
@@ -38,10 +41,12 @@ A production-ready Node.js and Express boilerplate built with TypeScript (ESM), 
 │   │   ├── appError.ts         # Operational HTTP error class
 │   │   ├── asyncHandler.ts     # Async route error wrapper
 │   │   ├── greet.ts            # Sample utility
-│   │   └── logger.ts           # Pino logger instance
+│   │   └── logger.ts           # Pino logger with sensitive header redaction
 │   ├── app.ts                  # Express app setup
 │   └── index.ts                # HTTP server & graceful shutdown
 ├── tests/
+│   ├── unit/
+│   │   └── validate.test.ts    # Unit tests for validate, errorHandler & logger
 │   ├── app.test.ts             # Express integration tests
 │   └── greet.test.ts           # Unit tests
 ├── .dockerignore
@@ -52,6 +57,7 @@ A production-ready Node.js and Express boilerplate built with TypeScript (ESM), 
 ├── docker-compose.yml
 ├── Dockerfile
 ├── package.json
+├── tsconfig.build.json
 └── tsconfig.json
 ```
 
@@ -59,7 +65,7 @@ A production-ready Node.js and Express boilerplate built with TypeScript (ESM), 
 
 ## Prerequisites
 
-- **Node.js** `>= 22.21.0` (pinned in `.nvmrc`)
+- **Node.js** `26.x` (pinned in `.nvmrc`, matching `Dockerfile`)
 - **npm** `>= 10`
 - **Docker & Docker Compose** (optional, for containerized runs)
 
@@ -118,11 +124,44 @@ A production-ready Node.js and Express boilerplate built with TypeScript (ESM), 
 | `APP_NAME` | `node-initial` | Service name attached to logs |
 | `PORT` | `3000` | HTTP server listening port |
 | `LOG_LEVEL` | `info` | Pino log level (`fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent`) |
-| `CORS_ORIGIN` | `*` | Allowed CORS origins (`*` or comma-separated list of URLs) |
+| `TRUST_PROXY` | `false` | Express `trust proxy` setting (`false`, `true`, or proxy hop count e.g. `1`) |
+| `CORS_ORIGIN` | `*` | Allowed CORS origins (`*` disables credentials; comma-separated URLs enable credentials) |
 | `RATE_LIMIT_WINDOW_MS` | `900000` | Rate limit window in milliseconds (default: 15 minutes) |
 | `RATE_LIMIT_MAX` | `100` | Max requests per IP per window |
 | `ARCJET_KEY` | *(empty)* | Arcjet site key (`ajkey_...`). If unset, Arcjet middleware is skipped |
 | `ARCJET_MODE` | `DRY_RUN` | Arcjet rule mode (`DRY_RUN` logs only; `LIVE` blocks requests) |
+
+### How to Get Keys & Configure Important `.env` Variables
+
+#### 1. `ARCJET_KEY` (WAF, Bot Detection & Token-Bucket Rate Limiting)
+1. Sign up or log in at [Arcjet Dashboard](https://app.arcjet.com).
+2. Click **Create a new site** (or select an existing site).
+3. Choose **Express / Node.js** as your framework.
+4. Copy the generated site key (starts with `ajkey_...`).
+5. Paste it into your `.env` file:
+   ```env
+   ARCJET_KEY=ajkey_your_actual_key_here
+   ARCJET_MODE=DRY_RUN
+   ```
+- Use `ARCJET_MODE=DRY_RUN` while testing so Arcjet logs rule decisions without blocking requests; switch to `ARCJET_MODE=LIVE` in production.
+- If `ARCJET_KEY` is left empty, Arcjet middleware is automatically skipped so local development and CI tests still run without a key.
+
+#### 2. `CORS_ORIGIN` (Cross-Origin Access)
+- Keep `CORS_ORIGIN=*` only for public APIs that do not use cookies/credentials (`credentials` is automatically disabled when `*` is set).
+- In production with a frontend app, set an explicit comma-separated allowlist (enables `Access-Control-Allow-Credentials: true`):
+  ```env
+  CORS_ORIGIN=https://app.example.com,https://admin.example.com
+  ```
+
+#### 3. `TRUST_PROXY` (Behind Reverse Proxies / Load Balancers)
+- Keep `TRUST_PROXY=false` when the server is exposed directly (such as local dev or standalone Docker Compose) so clients cannot spoof `X-Forwarded-For` to bypass rate limits.
+- Set `TRUST_PROXY=1` (or your reverse-proxy hop count) when deploying behind Nginx, Cloudflare, AWS ALB, Render, Fly.io, etc.
+
+#### 4. `RATE_LIMIT_WINDOW_MS` & `RATE_LIMIT_MAX`
+- Controls `express-rate-limit` per IP. The default (`900000` ms / `100`) allows 100 requests per 15 minutes (`GET /health` bypasses rate limiting).
+
+#### 5. `NODE_ENV` & `LOG_LEVEL`
+- `NODE_ENV=development` enables human-readable `pino-pretty` logs; `NODE_ENV=production` outputs structured JSON logs with `Authorization`, `Cookie`, and `Set-Cookie` headers automatically redacted.
 
 ---
 

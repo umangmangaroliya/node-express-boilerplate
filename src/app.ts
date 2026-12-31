@@ -19,34 +19,40 @@ export function createApp(): Express {
   const env = loadEnv();
   const app = express();
 
-  app.set("trust proxy", 1);
+  app.set("trust proxy", env.trustProxy);
 
   app.use(requestIdMiddleware);
-  app.use(helmet());
-  app.use(
-    cors({
-      origin:
-        env.corsOrigin === "*"
-          ? true
-          : env.corsOrigin.split(",").map((origin) => origin.trim()),
-      credentials: true,
-    }),
-  );
-  app.use(compression());
-  app.use(rateLimiter);
-  app.use(arcjetMiddleware);
   app.use(
     pinoHttp({
       logger,
       genReqId: (req) => req.headers["x-request-id"] as string,
     }),
   );
-  app.use(express.json({ limit: "100kb" }));
-  app.use(express.urlencoded({ extended: true, limit: "100kb" }));
+  app.use(helmet());
 
+  const isWildcardOrigin = env.corsOrigin === "*";
+  app.use(
+    cors({
+      origin: isWildcardOrigin
+        ? "*"
+        : env.corsOrigin
+            .split(",")
+            .map((origin) => origin.trim())
+            .filter(Boolean),
+      credentials: !isWildcardOrigin,
+    }),
+  );
+  app.use(compression());
+
+  // Health check runs before rate limiting and Arcjet so probes are never blocked.
   app.get("/health", (_req, res) => {
     res.status(200).json({ status: "ok" });
   });
+
+  app.use(rateLimiter);
+  app.use(arcjetMiddleware);
+  app.use(express.json({ limit: "100kb" }));
+  app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 
   app.use("/api/v1", apiRouter);
 

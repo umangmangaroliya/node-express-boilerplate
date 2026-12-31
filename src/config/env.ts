@@ -1,5 +1,29 @@
 import { z } from "zod";
 
+const trustProxySchema = z
+  .string()
+  .trim()
+  .optional()
+  .default("false")
+  .transform((val, ctx): boolean | number => {
+    const lower = val.toLowerCase();
+    if (lower === "false" || lower === "0" || lower === "") {
+      return false;
+    }
+    if (lower === "true") {
+      return true;
+    }
+    const hops = Number(val);
+    if (Number.isInteger(hops) && hops >= 0) {
+      return hops;
+    }
+    ctx.addIssue({
+      code: "custom",
+      message: "Must be 'true', 'false', or a non-negative integer",
+    });
+    return z.NEVER;
+  });
+
 const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "production", "test"])
@@ -9,6 +33,7 @@ const envSchema = z.object({
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .default("info"),
+  TRUST_PROXY: trustProxySchema,
   CORS_ORIGIN: z.string().min(1).default("*"),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900_000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
@@ -25,6 +50,7 @@ export interface EnvConfig {
   appName: string;
   port: number;
   logLevel: "fatal" | "error" | "warn" | "info" | "debug" | "trace" | "silent";
+  trustProxy: boolean | number;
   corsOrigin: string;
   rateLimitWindowMs: number;
   rateLimitMax: number;
@@ -50,6 +76,7 @@ export function loadEnv(): EnvConfig {
     appName: parsed.data.APP_NAME,
     port: parsed.data.PORT,
     logLevel: parsed.data.LOG_LEVEL,
+    trustProxy: parsed.data.TRUST_PROXY,
     corsOrigin: parsed.data.CORS_ORIGIN,
     rateLimitWindowMs: parsed.data.RATE_LIMIT_WINDOW_MS,
     rateLimitMax: parsed.data.RATE_LIMIT_MAX,
