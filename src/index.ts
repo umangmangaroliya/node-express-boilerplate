@@ -1,9 +1,11 @@
 import { createApp } from "./app.js";
 import { loadEnv } from "./config/env.js";
+import { createDatabase } from "./db/database.js";
 import { logger } from "./utils/logger.js";
 
 const env = loadEnv();
-const app = createApp();
+const db = createDatabase(env.sqliteDbPath);
+const app = createApp(db);
 
 const server = app.listen(env.port, () => {
   logger.info(
@@ -15,6 +17,7 @@ const server = app.listen(env.port, () => {
 function shutdown(signal: string): void {
   logger.info({ signal }, "Shutting down server");
   server.close((err) => {
+    db.close();
     if (err) {
       logger.error({ err }, "Error while closing server");
       process.exit(1);

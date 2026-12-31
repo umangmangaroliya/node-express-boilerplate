@@ -18,6 +18,7 @@ const envSchema = z.object({
     .optional()
     .transform((val) => (val && val.length > 0 ? val : undefined)),
   ARCJET_MODE: z.enum(["LIVE", "DRY_RUN"]).default("DRY_RUN"),
+  SQLITE_DB_PATH: z.string().trim().min(1).default("./data/app.db"),
 });
 
 export interface EnvConfig {
@@ -30,6 +31,7 @@ export interface EnvConfig {
   rateLimitMax: number;
   arcjetKey: string | undefined;
   arcjetMode: "LIVE" | "DRY_RUN";
+  sqliteDbPath: string;
 }
 
 /**
@@ -55,5 +57,6 @@ export function loadEnv(): EnvConfig {
     rateLimitMax: parsed.data.RATE_LIMIT_MAX,
     arcjetKey: parsed.data.ARCJET_KEY,
     arcjetMode: parsed.data.ARCJET_MODE,
+    sqliteDbPath: parsed.data.SQLITE_DB_PATH,
   };
 }

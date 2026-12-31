@@ -1,15 +1,19 @@
 import assert from "node:assert/strict";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import type { DatabaseSync } from "node:sqlite";
 import { after, before, describe, it } from "node:test";
 import { createApp } from "../src/app.js";
+import { createDatabase } from "../src/db/database.js";
 
 describe("Express app", () => {
+  let db: DatabaseSync;
   let server: Server;
   let baseUrl: string;
 
   before(async () => {
-    const app = createApp();
+    db = createDatabase(":memory:");
+    const app = createApp(db);
     await new Promise<void>((resolve) => {
       server = app.listen(0, () => {
         const { port } = server.address() as AddressInfo;
@@ -23,6 +27,7 @@ describe("Express app", () => {
     await new Promise<void>((resolve, reject) => {
       server.close((err) => (err ? reject(err) : resolve()));
     });
+    db.close();
   });
 
   it("returns 200, Helmet, Request-Id, and rate-limit headers on GET /health", async () => {

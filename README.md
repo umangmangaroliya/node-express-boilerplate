@@ -123,6 +123,7 @@ A production-ready Node.js and Express boilerplate built with TypeScript (ESM), 
 | `RATE_LIMIT_MAX` | `100` | Max requests per IP per window |
 | `ARCJET_KEY` | *(empty)* | Arcjet site key (`ajkey_...`). If unset, Arcjet middleware is skipped |
 | `ARCJET_MODE` | `DRY_RUN` | Arcjet rule mode (`DRY_RUN` logs only; `LIVE` blocks requests) |
+| `SQLITE_DB_PATH` | `./data/app.db` | Path to the built-in `node:sqlite` database file (or `:memory:`) |
 
 ---
 
@@ -137,6 +138,7 @@ A production-ready Node.js and Express boilerplate built with TypeScript (ESM), 
 | `npm test` | Run all tests in `tests/` using `tsx --test` |
 | `npm run lint` | Run Biome lint and format checks |
 | `npm run format` | Auto-format all supported files with Biome |
+| `npm run reset-project` | Remove example CRUD/demo code and reset to minimal boilerplate |
 | `npm run prepare` | Install Husky Git hooks |
 
 ---
@@ -154,6 +156,27 @@ Every `git commit` triggers [`.husky/pre-commit`](.husky/pre-commit), which runs
 
 - `GET /health` — Health check returning `{ "status": "ok" }`
 - `GET /api/v1` — Base v1 API route returning `{ "message": "API v1 ready" }`
+- `GET /api/v1/tasks` — List all tasks (`node:sqlite`)
+- `GET /api/v1/tasks/:id` — Get a task by ID
+- `POST /api/v1/tasks` — Create a task (`{ title, description?, completed? }`)
+- `PATCH /api/v1/tasks/:id` — Update a task
+- `DELETE /api/v1/tasks/:id` — Delete a task
+
+---
+
+## Reset to Minimal Boilerplate
+
+Like Expo's `reset-project`, you can strip out the example `tasks` CRUD, `greet` utility, and demo tests in one command:
+
+```bash
+npm run reset-project
+```
+
+To preview what will be removed without modifying files:
+
+```bash
+npm run reset-project -- --dry-run
+```
 
 ---
 
